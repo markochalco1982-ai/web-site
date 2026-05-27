@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación Crítica: ¿Quién se ha llevado mi queso?</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --error: #dc2626;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        h1 {
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .instructions {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 25px;
+        }
+        .quiz-item {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .question {
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .option-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .option-label:hover {
+            background: #f1f5f9;
+        }
+        .option-label input {
+            margin-top: 4px;
+        }
+        .feedback {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+            font-size: 14px;
+        }
+        .feedback.correct {
+            background: #dcfce7;
+            color: #14532d;
+            border-left: 4px solid var(--success);
+        }
+        .feedback.incorrect {
+            background: #fee2e2;
+            color: #7f1d1d;
+            border-left: 4px solid var(--error);
+        }
+        #btn-finish {
+            display: block;
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 30px;
+        }
+        #btn-finish:hover {
+            background: var(--primary-hover);
+        }
+        #results-panel {
+            display: none;
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+            text-align: center;
+        }
+        .stat-box {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .stat {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-val {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        #btn-whatsapp {
+            background: #25d366;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 15px;
+            text-decoration: none;
+        }
+        #btn-whatsapp:hover {
+            background: #20ba5a;
+        }
+        .disabled {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Análisis Crítico: ¿Quién se ha llevado mi queso?</h1>
+    <div class="instructions">
+        <strong>Instrucciones para el estudiante:</strong> Responde las siguientes 20 preguntas analíticas. Una vez que presiones el botón "Finalizar Cuestionario" al final de la página, tus respuestas se congelarán, verás tus aciertos y errores con su retroalimentación, y podrás enviar tu resultado final por WhatsApp. ¡Solo tienes un intento!
+    </div>
+
+    <form id="quiz-form">
+        <div id="quiz-questions"></div>
+        <button type="button" id="btn-finish" onclick="evaluateQuiz()">Finalizar Cuestionario</button>
+    </form>
+
+    <div id="results-panel">
+        <h2>Resultados de la Evaluación</h2>
+        <div class="stat-box">
+            <div class="stat"><div class="stat-val" id="res-correct" style="color:var(--success);">0</div><div>Correctas</div></div>
+            <div class="stat"><div class="stat-val" id="res-incorrect" style="color:var(--error);">0</div><div>Incorrectas</div></div>
+            <div class="stat"><div class="stat-val" id="res-percent" style="color:var(--primary);">0%</div><div>Nota / Porcentaje</div></div>
+        </div>
+        <p>Tus respuestas han sido bloqueadas. Comparte tus resultados con tu docente:</p>
+        <a id="btn-whatsapp" target="_blank" href="#">Compartir en WhatsApp</a>
+    </div>
+</div>
+
+<script>
+const db = [
+  {
+    q: "¿Qué representa críticamente 'El Queso' en la vida de los personajes y cómo influye su pérdida en la identidad de Kif y Kof?",
+    o: [
+      "Representa únicamente el alimento material indispensable para subsistir.",
+      "Simboliza aquello que creemos que nos da felicidad, éxito o estabilidad; al perderlo, su identidad se tambalea al carecer de un propósito propio.",
+      "Es un símbolo de la codicia que destruye las relaciones sociales de los personajes.",
+      "Representa la suerte, demostrando que el esfuerzo no influye en las metas."
+    ],
+    c: 1,
+    r: "El queso simboliza nuestras aspiraciones y zonas de confort (trabajo, estatus, relaciones). Al desaparecer, quienes atan su identidad al 'queso' sufren una crisis existencial si no se desapegan rápidamente."
+  },
+  {
+    q: "¿Cuál es la principal diferencia analítica entre la estrategia de los ratones y la de los liliputienses ante la falta de queso?",
+    o: [
+      "Los ratones analizan las causas políticas y los liliputienses actúan sin pensar.",
+      "Los ratones simplifican el problema y actúan instintivamente sin sobreanalizar, mientras que los liliputienses se paralizan por quejas, juicios y negación.",
+      "Los ratones fracasan por no planificar a largo plazo con herramientas lógicas.",
+      "Los liliputienses demuestran mayor flexibilidad cognitiva al aceptar la pérdida."
+    ],
+    c: 1,
+    r: "El intelecto humano es una ventaja, pero en crisis se vuelve un obstáculo si se usa para justificar la inacción, buscar culpables o sobreanalizar en vez de actuar."
+  },
+  {
+    q: "¿Qué concepto psicológico describe mejor la actitud inicial de Kif al negarse a abandonar la Estación Q?",
+    o: [
+      "Resiliencia activa ante crisis imprevistas.",
+      "Negación y resistencia al cambio debido a un sesgo de derecho adquirido.",
+      "Pensamiento crítico enfocado en soluciones estructurales de fondo.",
+      "Altruismo corporativo orientado a preservar el patrimonio existente."
+    ],
+    c: 1,
+    r: "Kif asume que el queso le pertenece por derecho propio y que el entorno está obligado a proveérselo, cayendo en una etapa de negación defensiva."
+  },
+  {
+    q: "¿Cuál es la función pedagógica y narrativa de las frases que Kof escribe en la pared?",
+    o: [
+      "Funcionar como un diario secreto codificado para evitar que otros lo sigan.",
+      "Demostrar superioridad intelectual sobre los ratones del laberinto.",
+      "Representar hitos de su reestructuración cognitiva, consolidando lo aprendido y sirviendo de guía para Kif si decide salir.",
+      "Marcar territorios del laberinto para privatizarlos en el futuro."
+    ],
+    c: 2,
+    r: "Escribir las ideas ayuda a Kof a verbalizar y fijar su propio cambio de mentalidad, operando al mismo tiempo como un andamiaje o invitación abierta para su compañero empantanado."
+  },
+  {
+    q: "Cuando Kof se pregunta '¿Qué harías si no tuvieras miedo?', ¿qué se concluye sobre este sentimiento?",
+    o: [
+      "Que el miedo debe eliminarse al 100% antes de iniciar cualquier acción.",
+      "Que el miedo es una ilusión inútil exclusiva de mentes poco preparadas.",
+      "Que el miedo irracional paraliza y distorsiona la realidad, pero identificarlo y canalizarlo permite romper la inercia y avanzar.",
+      "Que el pánico absoluto es el único motor eficiente para el éxito empresarial."
+    ],
+    c: 2,
+    r: "El miedo es natural y protector, pero cuando se vuelve irracional genera fantasías catastrofistas. Al cuestionarlo, Kof desarma la parálisis."
+  },
+  {
+    q: "¿Qué crítica social o laboral se le hace comúnmente a la moraleja del libro en entornos corporativos?",
+    o: [
+      "Que promueve una sumisión y conformismo pasivo, instando a los empleados a aceptar cambios o recortes sin cuestionar las decisiones directivas.",
+      "Que incentiva la protesta sindical desmedida ante cualquier alteración menor.",
+      "Que es un texto técnico incomprensible para la base trabajadora.",
+      "Que desvaloriza por completo la innovación y el uso de la tecnología."
+    ],
+    c: 0,
+    r: "Críticos de la gestión laboral señalan que el libro puede usarse para pedirle al trabajador que 'busque otro queso' sumisamente, ignorando abusos o la falta de ética de quienes mueven el queso real."
+  },
+  {
+    q: "Los ratones Fisgón y Escurridizo olían e inspeccionaban la estación a diario. ¿Qué capacidad estratégica representa esto?",
+    o: [
+      "Obsesión compulsiva que reduce la eficiencia del trabajo de rutina.",
+      "Monitoreo continuo del entorno para identificar micro-cambios antes de que se transformen en crisis terminales.",
+      "Desconfianza sistemática que arruina el clima de cooperación mutua.",
+      "Planificación teórica basada en modelos predictivos matemáticos avanzados."
+    ],
+    c: 1,
+    r: "Monitorear constantemente los pequeños indicios (el queso se gastaba y se ponía viejo) evita el impacto del shock de una crisis imprevista."
+  },
+  {
+    q: "¿Cómo interactúan los perfiles de Fisgón (detectar rápido) y Escurridizo (accionar rápido) en un equipo?",
+    o: [
+      "Se anulan entre sí porque uno sobreanaliza y el otro actúa a ciegas.",
+      "Representan la dualidad ideal de la innovación: agudeza de diagnóstico combinada con una velocidad de ejecución impecable.",
+      "Demuestran que la teoría y la práctica operacional deben marchar separadas.",
+      "Prueban que el instinto animal carece de valor frente a la ingeniería de procesos."
+    ],
+    c: 1,
+    r: "Un equipo equilibrado requiere tanto de analistas que huelan las tendencias del mercado temprano (Fisgón) como de ejecutores pragmáticos que actúen sin vacilar (Escurridizo)."
+  },
+  {
+    q: "¿Qué cambio de paradigma le permite a Kof disfrutar del laberinto antes de hallar la nueva estación?",
+    o: [
+      "Aceptar que el queso es dañino y volverse vegetariano en el laberinto.",
+      "Comprender que el movimiento y la exploración reducen el miedo, convirtiendo la incertidumbre en un reto estimulante.",
+      "Darle la razón a Kif y concluir que esperar inmóviles es lo más seguro.",
+      "Encontrar un mapa detallado que elimina todo riesgo de pérdida."
+    ],
+    c: 1,
+    r: "Al cambiar sus pensamientos de fracaso por la visualización del éxito, Kof descubre que el viaje de aprendizaje tiene un valor liberador en sí mismo."
+  },
+  {
+    q: "Al final, Kof decide no regresar por Kif, sino dejar las frases en la pared. ¿Qué premisa del desarrollo humano sostiene esto?",
+    o: [
+      "Que la amistad se disuelve ante la escasez de recursos económicos.",
+      "Que el cambio es un proceso de autodescubrimiento interno; no se puede obligar a nadie a cambiar si no está listo.",
+      "Que temía que Kif le quitara el queso nuevo de la Estación Nueva.",
+      "Que el laberinto se cerró herméticamente impidiendo rutas de regreso."
+    ],
+    c: 1,
+    r: "Salvar a Kif por la fuerza o llevarle comida solo prolongaría su dependencia. El cambio real requiere que el propio individuo decida cruzar sus miedos."
+  },
+  {
+    q: "¿Qué debilidad intelectual demuestran los liliputienses al construir casas y decorar sus vidas alrededor de la Estación Q?",
+    o: [
+      "Un exceso de adaptabilidad que diluye sus costumbres ancestrales.",
+      "El sesgo de dar por sentado el statu quo, asumiendo falsamente que el éxito del pasado es permanente.",
+      "Una falta absoluta de sentido estético y de convivencia familiar.",
+      "Su incapacidad total para socializar con otras especies del laberinto."
+    ],
+    c: 1,
+    r: "Establecerse rígidamente en el éxito pasado genera ceguera ante las variables del entorno, haciéndonos vulnerables a los cambios bruscos."
+  },
+  {
+    q: "¿Qué simboliza el 'Laberinto' desde una perspectiva psicológica y filosófica?",
+    o: [
+      "Una estructura arquitectónica que representa el diseño de las prisiones modernas.",
+      "El mercado financiero global regulado estrictamente por los gobiernos.",
+      "El entorno dinámico, complejo e incierto donde pasamos la vida buscando nuestras metas.",
+      "Una trampa sin salida diseñada para castigar los errores de los personajes."
+    ],
+    c: 2,
+    r: "El laberinto representa la vida real, las organizaciones o nuestras mentes: un espacio lleno de desvíos, incertidumbre y pasillos oscuros donde debemos explorar continuamente."
+  },
+  {
+    q: "¿Cuál es el peligro crítico de la frase de Kif: 'Nosotros somos personas inteligentes, nos merecemos esto'?",
+    o: [
+      "Que la inteligencia siempre garantiza el derecho a bienes infinitos.",
+      "La trampa del egocentrismo y la arrogancia, que impide aceptar la realidad cuando las reglas del juego cambian.",
+      "Que el mérito académico sustituye por completo a la alimentación básica.",
+      "Que los liliputienses valoraban más el conocimiento que el queso material."
+    ],
+    c: 1,
+    r: "Creer que la inteligencia o el pasado nos otorga derechos permanentes bloquea nuestra humildad para aprender de nuevo cuando las condiciones cambian."
+  },
+  {
+    q: "¿Qué demuestra la actitud de Kof cuando se ríe de sí mismo al notar sus miedos absurdos?",
+    o: [
+      "Falta de seriedad ante una crisis económica severa.",
+      "Madurez emocional y autocrítica para romper la rigidez mental mediante el sentido del humor.",
+      "Un colapso nervioso provocado por el aislamiento en el laberinto.",
+      "Desprecio hacia los sentimientos de angustia de su compañero Kif."
+    ],
+    c: 1,
+    r: "La capacidad de reírse de los propios errores y miedos absurdos es un indicador de flexibilidad cognitiva que alivia la tensión y facilita el cambio."
+  },
+  {
+    q: "¿Por qué el 'Queso Viejo' de la Estación Q se convirtió en un peligro para los liliputienses aunque aún quedaran trozos?",
+    o: [
+      "Porque estaba envenenado intencionalmente por los administradores del laberinto.",
+      "Porque aferrarse a un recurso degradado u obsoleto frena la innovación y adormece la capacidad de buscar opciones mejores.",
+      "Porque los ratones ya lo habían contaminado por completo.",
+      "Porque requería un gasto energético de digestión superior al valor calórico que aportaba."
+    ],
+    c: 1,
+    r: "El queso viejo simboliza habilidades, puestos o ideas obsoletas. Seguir consumiéndolas por miedo al cambio nos desnutre competitiva y emocionalmente."
+  },
+  {
+    q: "¿Cómo influye la visualización (imaginar el queso nuevo) en la conducta de Kof en el laberinto?",
+    o: [
+      "Le provoca alucinaciones que lo hacen perder el rumbo en pasillos sin salida.",
+      "Sustituye la acción real por fantasías estériles que no resuelven el hambre.",
+      "Funciona como un activador motivacional que cambia el foco del miedo hacia la recompensa, impulsando la acción.",
+      "Le permite teletransportarse mágicamente a la estación de destino."
+    ],
+    c: 2,
+    r: "La psicología cognitiva demuestra que visualizar la meta de forma positiva contrarresta la ansiedad del proceso y predispone al cerebro hacia la búsqueda activa."
+  },
+  {
+    q: "A nivel organizacional, ¿qué perfil de empleado representa Kif en un proceso de transformación digital?",
+    o: [
+      "El líder disruptivo que dinamiza los procesos tradicionales.",
+      "El consultor externo que audita los balances de pérdidas.",
+      "El colaborador resistente al cambio que boicotea la adopción de nuevas herramientas por apego a la rutina anterior.",
+      "El técnico de soporte encargado de reparar los servidores caídos."
+    ],
+    c: 2,
+    r: "Kif encarna la resistencia al cambio por comodidad o miedo a perder estatus, prefiriendo que el sistema falle antes que readaptarse a las nuevas tecnologías."
+  },
+  {
+    q: "¿Qué lección sobre la gestión del riesgo se deriva de los tropiezos de Kof en callejones oscuros?",
+    o: [
+      "Que errar en el laberinto es una prueba irrefutable de fracaso definitivo.",
+      "Que el ensayo y error es parte natural del aprendizaje; equivocarse rápido permite corregir el rumbo con más experiencia.",
+      "Que es mejor quedarse quieto si no se tiene la certeza absoluta del éxito.",
+      "Que los peligros físicos del entorno son siempre superiores a los bloqueos mentales."
+    ],
+    c: 1,
+    r: "El error en entornos cambiantes no es un fracaso, sino una fuente de información valiosa. Avanzar a pesar de los callejones sin salida nos acerca a la solución."
+  },
+  {
+    q: "Analíticamente, ¿cuál es el verdadero motor que impulsa a Kof a cambiar: la falta de queso o su cambio de mentalidad?",
+    o: [
+      "La falta de queso exclusivamente, ya que el hambre física lo obligó a correr.",
+      "Su cambio de mentalidad, pues el hambre sola no lo movió al inicio; solo avanzó cuando decidió vencer el miedo y modificar sus creencias.",
+      "La presión social y las burlas de los ratones en el laberinto.",
+      "Una orden directa emitida por los creadores de las estaciones de queso."
+    ],
+    c: 1,
+    r: "Al inicio, ambos tenían hambre y seguían en el mismo sitio. La diferencia la marca la metamorfosis interna de Kof, lo que demuestra que la necesidad sin cambio mental no genera evolución."
+  },
+  {
+    q: "¿Qué premisa resume la conclusión filosófica de la obra respecto al entorno en el que vivimos?",
+    o: [
+      "El entorno es estático y los seres humanos controlamos todas sus variables.",
+      "La estabilidad es un derecho divino garantizado para quienes trabajan duro una vez.",
+      "El cambio es la única constante ineludible; la supervivencia y el éxito dependen de la velocidad de lectura del entorno y de la flexibilidad para adaptarse.",
+      "El azar domina todo, por lo que la preparación personal carece de valor real."
+    ],
+    c: 2,
+    r: "La fábula concluye que nada permanece estático. En lugar de gastar energía exigiendo que el mundo no cambie, debemos usar esa energía para evolucionar junto con él."
+  }
+];
+
+function renderQuiz() {
+    const container = document.getElementById('quiz-questions');
+    db.forEach((item, index) => {
+        const qDiv = document.createElement('div');
+        qDiv.className = 'quiz-item';
+        qDiv.innerHTML = `
+            <div class="question">${index + 1}. ${item.q}</div>
+            <div class="options">
+                ${item.o.map((opt, oIdx) => `
+                    <label class="option-label">
+                        <input type="radio" name="q${index}" value="${oIdx}">
+                        <span>${opt}</span>
+                    </label>
+                `).join('')}
+            </div>
+            <div class="feedback" id="fb-${index}"></div>
+        `;
+        container.appendChild(qDiv);
+    });
+}
+
+function evaluateQuiz() {
+    let correctCount = 0;
+    let incorrectCount = 0;
+    
+    // Validar si contestó todo
+    for(let i=0; i<db.length; i++) {
+        const selected = document.querySelector(`input[name="q${i}"]:checked`);
+        if(!selected) {
+            alert("Por favor, responde todas las preguntas antes de finalizar.");
+            return;
+        }
+    }
+
+    // Evaluar y mostrar retroalimentación
+    db.forEach((item, index) => {
+        const selected = document.querySelector(`input[name="q${index}"]:checked`);
+        const userAns = parseInt(selected.value);
+        const fbDiv = document.getElementById(`fb-${index}`);
+        
+        if(userAns === item.c) {
+            correctCount++;
+            fbDiv.className = "feedback correct";
+            fbDiv.innerHTML = `<strong>¡Correcto!</strong> ${item.r}`;
+        } else {
+            incorrectCount++;
+            fbDiv.className = "feedback incorrect";
+            fbDiv.innerHTML = `<strong>Incorrecto.</strong> Tu respuesta no es la adecuada. <br><em>Explicación:</em> ${item.r}`;
+        }
+        fbDiv.style.display = "block";
+    });
+
+    // Bloquear el formulario permanentemente
+    document.getElementById('quiz-form').classList.add('disabled');
+    const allInputs = document.querySelectorAll('input[type="radio"]');
+    allInputs.forEach(input => input.disabled = true);
+    document.getElementById('btn-finish').style.display = 'none';
+
+    // Calcular estadísticas
+    const scorePercent = Math.round((correctCount / db.length) * 100);
+    document.getElementById('res-correct').innerText = correctCount;
+    document.getElementById('res-incorrect').innerText = incorrectCount;
+    document.getElementById('res-percent').innerText = scorePercent + "%";
+    
+    // Mostrar panel de resultados
+    document.getElementById('results-panel').style.display = "block";
+
+    // Configurar enlace de WhatsApp
+    const message = encodeURIComponent(`📊 *Resultados de Evaluación Crítica*\n*Obra:* ¿Quién se ha llevado mi queso?\n\n✅ *Aciertos:* ${correctCount}/20\n❌ *Errores:* ${incorrectCount}/20\n📈 *Nota Final:* ${scorePercent}%\n\n_¡Prueba completada y respuestas bloqueadas!_`);
+    document.getElementById('btn-whatsapp').href = `https://api.whatsapp.com/send?text=${message}`;
+    
+    // Scroll suave hasta los resultados
+    document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+window.onload = renderQuiz;
+</script>
+</body>
+</html>
